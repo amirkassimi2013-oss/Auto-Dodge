@@ -12,7 +12,7 @@ jobs:
       - name: Recuperer le projet
         uses: actions/checkout@v4
 
-      - name: Installer Java 17
+      - name: Installer Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -20,8 +20,12 @@ jobs:
 
       - name: Installer Android SDK
         uses: android-actions/setup-android@v3
-        with:
-  packages: platform-tools,platforms;android-35,build-tools;35.0.0
+
+      - name: Installer les paquets Android
+        run: |
+          yes | sdkmanager --licenses || true
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
       - name: Installer les dependances
         run: |
           sudo apt-get update
@@ -31,21 +35,15 @@ jobs:
         run: |
           python3 -m pip install --user --break-system-packages buildozer cython==0.29.36
 
-      - name: Preparer Android SDK
-        run: |
-          mkdir -p "$ANDROID_HOME/tools/bin"
-          ln -sf "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "$ANDROID_HOME/tools/bin/sdkmanager"
-          ln -sf "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" "$ANDROID_HOME/tools/bin/avdmanager"
-          yes | sdkmanager --licenses || true
-
       - name: Compiler APK
         run: |
-          export PATH="$HOME/.local/bin:$ANDROID_HOME/tools/bin:$PATH"
+          export PATH="$HOME/.local/bin:$PATH"
           buildozer android debug
 
-      - name: Recuperer le fichier APK
+      - name: Recuperer APK
         uses: actions/upload-artifact@v4
         with:
           name: Auto-Dodge-APK
           path: bin/*.apk
           if-no-files-found: error
+
